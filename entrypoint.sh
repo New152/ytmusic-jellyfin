@@ -8,9 +8,6 @@ BASE="http://127.0.0.1:8096"
 
 mkdir -p /config /cache /music
 
-# Playlist mirror daemon (waits INITIAL_DELAY, then loops forever).
-python3 /opt/sync/sync.py &
-
 # Jellyfin itself.
 /jellyfin/jellyfin &
 JELLY_PID=$!
@@ -60,6 +57,9 @@ done
 
 CMP_CODE="$(curl -s -o /dev/null -w '%{http_code}' -X POST "$BASE/Startup/Complete" || echo "000")"
 echo "[entrypoint] /Startup/Complete -> HTTP $CMP_CODE"
+
+# Start playlist mirror daemon AFTER user seeding completes (avoids initial 401).
+python3 /opt/sync/sync.py &
 
 # The host (Render, Codespaces, HF...) routes public traffic to $PORT.
 socat TCP-LISTEN:${PORT},fork,reuseaddr TCP:127.0.0.1:8096 &
